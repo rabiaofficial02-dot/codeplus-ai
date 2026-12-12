@@ -32,7 +32,7 @@ def handler(event, context):
         if not code:
             return {
                 "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
+                "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
                 "body": json.dumps({"error": "Please provide a code snippet to analyze."}),
             }
 
@@ -40,7 +40,7 @@ def handler(event, context):
         if not api_key:
             return {
                 "statusCode": 500,
-                "headers": {"Content-Type": "application/json"},
+                "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
                 "body": json.dumps({"error": "Missing GEMINI_API_KEY environment variable."}),
             }
 
@@ -60,18 +60,30 @@ def handler(event, context):
             },
         )
 
+        raw_text = (getattr(response, "text", None) or "").strip()
+        if not raw_text and getattr(response, "parsed", None) is not None:
+            parsed = response.parsed
+            raw_text = parsed.model_dump_json() if hasattr(parsed, "model_dump_json") else json.dumps(parsed)
+
+        if not raw_text:
+            return {
+                "statusCode": 500,
+                "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
+                "body": json.dumps({"error": "Model returned an empty response."}),
+            }
+
         return {
             "statusCode": 200,
             "headers": {
                 "Content-Type": "application/json",
                 "Access-Control-Allow-Origin": "*",
             },
-            "body": response.text,
+            "body": raw_text,
         }
 
     except Exception as exc:
         return {
             "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
+            "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
             "body": json.dumps({"error": str(exc)}),
         }
