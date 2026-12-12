@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodePlus AI — Complexity &amp; Edge-Case Auditor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-3xl font-bold text-cyan-400">CodePlus AI</h1>
+        <p class="text-slate-400 text-sm mt-1">Python Serverless Complexity &amp; Edge-Case Analyzer</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="language" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+          <option value="Python">Python</option>
+          <option value="C++">C++</option>
+          <option value="JavaScript">JavaScript</option>
+        </select>
+        <button type="button" onclick="loadSample()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-sm">
+          Load Sample
+        </button>
+      </div>
+    </div>
+
+    <textarea
+      id="codeInput"
+      rows="10"
+      placeholder="Paste your function or algorithm here..."
+      class="w-full rounded-xl bg-slate-900 border border-slate-800 p-4 font-mono text-sm focus:outline-none focus:border-cyan-500"
+    ></textarea>
+
+    <button
+      id="runBtn"
+      type="button"
+      onclick="runAudit()"
+      class="mt-4 w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-3 rounded-xl transition"
+    >
+      Run AI Audit
+    </button>
+
+    <div id="outputBox" class="hidden mt-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Time Complexity</div>
+          <div id="timeComp" class="text-2xl font-mono font-bold text-cyan-300 mt-1">-</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Space Complexity</div>
+          <div id="spaceComp" class="text-2xl font-mono font-bold text-emerald-300 mt-1">-</div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-semibold text-slate-300 mb-1">Complexity Reasoning</h2>
+        <p id="explanation" class="text-sm text-slate-400 leading-relaxed"></p>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-semibold text-amber-300 mb-2">Edge Cases to Test</h2>
+        <ul id="edgeCases" class="list-disc list-inside text-sm text-slate-300 space-y-1"></ul>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+        <h2 class="text-sm font-semibold text-indigo-300 mb-1">Optimization Tip</h2>
+        <p id="optTip" class="text-sm text-slate-300"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function loadSample() {
+      document.getElementById("codeInput").value = `def has_duplicate(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return True
+    return False`;
+    }
+
+    async function runAudit() {
+      const code = document.getElementById("codeInput").value.trim();
+      const language = document.getElementById("language").value;
+      const btn = document.getElementById("runBtn");
+
+      if (!code) {
+        alert("Paste some code or click Load Sample first.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Auditing with Python...";
+
+      try {
+        const res = await fetch("/.netlify/functions/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, language })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "Request failed");
+        }
+
+        document.getElementById("timeComp").textContent = data.time_complexity;
+        document.getElementById("spaceComp").textContent = data.space_complexity;
+        document.getElementById("explanation").textContent = data.complexity_explanation;
+        document.getElementById("optTip").textContent = data.optimization_tip;
+
+        const list = document.getElementById("edgeCases");
+        list.innerHTML = "";
+        (data.edge_cases || []).forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          list.appendChild(li);
+        });
+
+        document.getElementById("outputBox").classList.remove("hidden");
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run AI Audit";
+      }
+    }
+  </script>
+</body>
+</html>
